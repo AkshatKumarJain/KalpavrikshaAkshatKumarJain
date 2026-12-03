@@ -499,6 +499,10 @@ void loadInitialPlayers() {
             continue;
         }
 
+        if (team->totalPlayers >= MAX_PLAYERS_PER_TEAM) {
+            continue;
+        }
+
         player = createPlayerNode();
 
         if (player == NULL) {
@@ -572,6 +576,7 @@ void addNewPlayer(void) {
     int role;
     Team *team;
     PlayerNode *player;
+    PlayerNode newPlayer;
 
     teamId = readInteger("Enter Team ID (1-10): ", 1, 10);
     if (teamId == -1) return;
@@ -588,6 +593,40 @@ void addNewPlayer(void) {
         return;
     }
 
+    newPlayer.playerId = readInteger("Player ID (1-1000): ", 1, 1000);
+    if (newPlayer.playerId == -1) return;
+
+    if (isPlayerIdPresent(newPlayer.playerId)) {
+        printf("This Player ID already exists.\n");
+        return;
+    }
+
+    readName("Player Name: ", newPlayer.name);
+    if (newPlayer.name[0] == '\0') return;
+
+    role = readInteger("Role (1-Batsman, 2-Bowler, 3-All-rounder): ", 1, 3);
+    if (role == -1) return;
+
+    newPlayer.role = role;
+    newPlayer.totalRuns = readInteger("Total Runs: ", 0, 1000000);
+    if (newPlayer.totalRuns == -1) return;
+
+    newPlayer.battingAverage = readFloat("Batting Average: ", 0.0f, 1000.0f);
+    if (newPlayer.battingAverage < 0.0f) return;
+
+    newPlayer.strikeRate = readFloat("Strike Rate: ", 0.0f, 1000.0f);
+    if (newPlayer.strikeRate < 0.0f) return;
+
+    newPlayer.wickets = readInteger("Wickets: ", 0, 10000);
+    if (newPlayer.wickets == -1) return;
+
+    newPlayer.economyRate = readFloat("Economy Rate: ", 0.0f, 1000.0f);
+    if (newPlayer.economyRate < 0.0f) return;
+
+    stringCopy(newPlayer.teamName, team->name);
+    newPlayer.performanceIndex = calculatePerformanceIndex(&newPlayer);
+    newPlayer.next = NULL;
+
     player = createPlayerNode();
 
     if (player == NULL) {
@@ -595,45 +634,7 @@ void addNewPlayer(void) {
         return;
     }
 
-    player->playerId = readInteger("Player ID (1-1000): ", 1, 1000);
-    if (player->playerId == -1) return;
-
-    if (isPlayerIdPresent(player->playerId)) {
-        printf("This Player ID already exists.\n");
-        return;
-    }
-
-    readName("Player Name: ", player->name);
-    if (player->name[0] == '\0') return;
-
-    role = readInteger("Role (1-Batsman, 2-Bowler, 3-All-rounder): ", 1, 3);
-    if (role == -1) 
-    return;
-
-    player->role = role;
-    player->totalRuns = readInteger("Total Runs: ", 0, 1000000);
-    if (player->totalRuns == -1) 
-    return;
-
-    player->battingAverage = readFloat("Batting Average: ", 0.0f, 1000.0f);
-    if (player->battingAverage < 0.0f) 
-    return;
-
-    player->strikeRate = readFloat("Strike Rate: ", 0.0f, 1000.0f);
-    if (player->strikeRate < 0.0f) 
-    return;
-
-    player->wickets = readInteger("Wickets: ", 0, 10000);
-    if (player->wickets == -1) 
-    return;
-
-    player->economyRate = readFloat("Economy Rate: ", 0.0f, 1000.0f);
-    if (player->economyRate < 0.0f) 
-    return;
-
-    stringCopy(player->teamName, team->name);
-    player->performanceIndex = calculatePerformanceIndex(player);
-    player->next = NULL;
+    *player = newPlayer;
 
     appendPlayer(team, player);
     updateAverageStrikeRate(team);
@@ -991,7 +992,8 @@ int main() {
                 displayAllPlayersOfRole();
                 break;
             case 6:
-                break;
+                freeAllMemory();
+                return 0;
         }
     }
 
